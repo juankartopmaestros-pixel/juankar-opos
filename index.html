@@ -124,6 +124,17 @@ SECS.forEach(s=>{
   sec.appendChild(el('div','empty','Sin resultados en este apartado.'));
   root.appendChild(sec);
 });
+function route(){
+  const h=decodeURIComponent(location.hash.slice(1));
+  const sec=document.getElementById(h);
+  const isSec=!!sec && sec.classList.contains('block');
+  document.getElementById('inicio').style.display=isSec?'none':'';
+  document.querySelector('.search').style.display=isSec?'none':'';
+  document.querySelectorAll('section.block').forEach(s=>{ s.style.display=(isSec && s.id===h)?'':'none'; });
+  window.scrollTo(0,0);
+}
+window.addEventListener('hashchange', route);
+route();
 const q=document.getElementById('q');
 q.addEventListener('input',()=>{
   const t=q.value.trim().toLowerCase();
