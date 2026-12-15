@@ -34,6 +34,17 @@
   .back{display:inline-block;margin-top:10px;font-size:13px;color:var(--cyan);text-decoration:none}
   .back:hover{text-decoration:underline}
   h3.grp{font-size:15px;color:var(--cyan);margin:18px 0 6px;font-family:var(--mono);font-weight:400;letter-spacing:.03em}
+  .boxes{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;align-items:start}
+  details.box{border-radius:14px;border:1px solid rgba(47,232,255,.45);background:linear-gradient(135deg,rgba(11,42,50,.92),rgba(18,60,71,.85)) ,url("img/portada.png") center 30%/cover no-repeat;box-shadow:0 6px 18px rgba(0,0,0,.18);overflow:hidden}
+  details.box[open]{grid-column:1/-1}
+  details.box > summary span:first-child{font-size:15px}
+  details.box > summary{list-style:none;cursor:pointer;padding:16px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;font-family:var(--mono);color:#fff;font-size:15px;letter-spacing:.03em}
+  details.box > summary::-webkit-details-marker{display:none}
+  details.box > summary .cnt{font-size:12px;color:var(--cyan);border:1px solid rgba(47,232,255,.5);border-radius:999px;padding:3px 10px;white-space:nowrap}
+  details.box > summary::after{content:"+";color:var(--cyan);font-size:20px;line-height:1;margin-left:6px}
+  details.box[open] > summary::after{content:"–"}
+  details.box > ul.items{margin:0;padding:6px 18px 14px;background:rgba(6,24,30,.55)}
+  details.box > ul.items li{color:#e8f4f6}
   ul.items{list-style:none;padding:0;margin:0}
   ul.items li{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;padding:10px 4px;border-bottom:1px solid rgba(47,232,255,.15)}
   ul.items li:last-child{border-bottom:0}
@@ -95,8 +106,11 @@ SECS.forEach(s=>{
   hd.appendChild(Object.assign(el('a','back','← Volver al menú principal'),{href:'#inicio'}));
   head.appendChild(hd); sec.appendChild(head);
   if(s.count===0){ sec.appendChild(el('div','none','Sin documentos publicados en este apartado.')); }
+  const boxes=el('div','boxes'); sec.appendChild(boxes);
   s.groups.forEach(g=>{
-    if(g.g) sec.appendChild(el('h3','grp',g.g));
+    const label = !g.g ? (s.groups.length===1 ? 'Documentos' : 'Otros documentos') : (/^TEMA \d+/.test(g.g) ? g.g.match(/^TEMA \d+/)[0] : g.g.replace(/\uf028/g,'').replace(/ \/ /g,' · '));
+    const det=el('details','box'); if(s.groups.length===1) det.open=true;
+    const sm=el('summary'); sm.appendChild(el('span','',label)); const isF=g.items.length && g.items[0].m==='application/vnd.google-apps.folder'; sm.appendChild(el('span','cnt', g.items.length+(isF?' carpetas':(g.items.length===1?' archivo':' archivos')))); det.appendChild(sm);
     const ul=el('ul','items'); ul.dataset.list='';
     g.items.forEach(it=>{
       const li=el('li'); li.dataset.text=(it.t+' '+(g.g||'')).toLowerCase();
@@ -113,7 +127,7 @@ SECS.forEach(s=>{
       }
       ul.appendChild(li);
     });
-    sec.appendChild(ul);
+    det.appendChild(ul); boxes.appendChild(det);
   });
   sec.appendChild(el('div','empty','Sin resultados en este apartado.'));
   root.appendChild(sec);
