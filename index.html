@@ -71,6 +71,11 @@
   details.inner .inner-body .btn.open{margin-bottom:6px}
   @media (max-width:700px){ul.items li{grid-template-columns:1fr}.btn{justify-self:start}}
   .gen-cta{display:block;max-width:900px;margin:18px auto 6px;padding:16px 22px;text-align:center;border-radius:14px;background:linear-gradient(90deg,#2fe8ff 0%,#1fb3c9 100%);color:#06181e;font-weight:800;font-size:17px;letter-spacing:.04em;text-decoration:none;box-shadow:0 8px 22px rgba(47,232,255,.35);text-transform:uppercase}
+  .gen-zona{position:relative;max-width:900px;margin:18px auto 6px;padding:20px 22px 22px;border-radius:18px;border:1px solid rgba(47,232,255,.35);background:linear-gradient(135deg,rgba(11,42,50,.95) 0%,rgba(18,60,71,.90) 100%),url("img/portada.png") center 30%/cover no-repeat;box-shadow:0 8px 24px rgba(11,42,50,.2);overflow:hidden}
+  .gen-zona::before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,rgba(47,232,255,.07) 0 1px,transparent 1px 56px),repeating-linear-gradient(0deg,rgba(47,232,255,.07) 0 1px,transparent 1px 56px)}
+  .gen-zona > *{position:relative}
+  .gen-zona-t{margin:0 0 12px;text-align:center;font-family:var(--mono);color:#2fe8ff;letter-spacing:.12em;text-transform:uppercase;font-size:13px}
+  .gen-zona .gen-cta{margin:10px auto;max-width:100%}
   .gen-cta:hover{filter:brightness(1.08)}
   .gen-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:10px 0 18px}
   .gen-form label{display:flex;flex-direction:column;gap:6px;color:#e8f4f6;font-size:14px;font-weight:600}
@@ -108,8 +113,11 @@
   <a class="hs" href="#s09" aria-label="09 IA en el aula" style="left:65.66%;top:77.72%;width:29.8%;height:20.08%"></a>
 </header>
 
-<a class="gen-cta" href="#s10">✦ Generador de situaciones de aprendizaje →</a>
-<a class="gen-cta" href="#s11">✦ Generador de esquemas y resúmenes →</a>
+<div class="gen-zona">
+  <p class="gen-zona-t">Herramientas de preparación</p>
+  <a class="gen-cta" href="#s10">✦ Generador de situaciones de aprendizaje →</a>
+  <a class="gen-cta" href="#s11">✦ Generador de esquemas y resúmenes →</a>
+</div>
 
 <div class="search"><input id="q" type="search" placeholder="Buscar en todo el portal…" aria-label="Buscar"></div>
 
