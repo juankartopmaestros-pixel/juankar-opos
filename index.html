@@ -147,6 +147,9 @@
   <div class="gen-btns">
     <button class="gen-btn" id="e-make" type="button">Generar esquema</button>
     <button class="gen-btn alt" id="e-copy" type="button">Copiar esquema</button>
+    <button class="gen-btn alt" id="e-word" type="button">Descargar Word</button>
+    <button class="gen-btn alt" id="e-html" type="button">Descargar HTML</button>
+    <button class="gen-btn alt" id="e-docx" type="button">Descargar Word (.docx)</button>
   </div>
   <div class="gen-out" id="e-out"><p class="meta">Pega el texto y pulsa «Generar esquema».</p></div>
   <p class="gen-note">El esquema se construye solo con el texto que pegas. Revísalo antes de usarlo.</p>
@@ -322,6 +325,118 @@ document.getElementById('e-copy').addEventListener('click', () => {
   if (!lastEsq) return;
   navigator.clipboard.writeText(lastEsq).then(() => alert('Esquema copiado.'), () => alert('No se pudo copiar. Selecciona el texto manualmente.'));
 });
+
+function docNodesE(n){
+  return n.kids.map(k => {
+    if (k.lvl === 5) return `<p style="margin:3pt 0 3pt 16pt;font-size:11pt;color:#0B2A32"><span style="color:#1FB3C9;font-weight:bold">&#9656;</span>&nbsp; ${esc3(k.t)}</p>`;
+    let h;
+    if (k.lvl === 1) h = `<table width="100%" style="margin:16pt 0 6pt 0;border-collapse:collapse"><tr><td style="background:#0B2A32;color:#FFFFFF;padding:8pt 12pt;font-size:14pt;font-weight:bold;border-left:6pt solid #FF5A4E">${esc3(k.t)}</td></tr></table>`;
+    else h = `<p style="margin:12pt 0 3pt 0;font-size:${k.lvl === 2 ? 13 : 12}pt;font-weight:bold;color:#0B6B7A;border-bottom:1pt solid #2FE8FF;padding-bottom:2pt">${esc3(k.t)}</p>`;
+    return h + docNodesE(k);
+  }).join('');
+}
+function esquemaInner(root, tit){
+  const titulo = tit || 'Esquema';
+  return `<table width="100%" style="border-collapse:collapse"><tr><td style="background:#0B2A32;padding:16pt 18pt">
+<span style="color:#2FE8FF;font-size:10pt;font-weight:bold;letter-spacing:2pt">JUANKAR OPOS</span><br>
+<span style="color:#FFFFFF;font-size:20pt;font-weight:bold">${esc3(titulo)}</span><br>
+<span style="color:#B8C0D9;font-size:10pt">Esquema · Educación Física · Cuerpo de Maestros · Primaria</span>
+</td></tr></table>
+<div style="height:6pt;background:#FF5A4E;font-size:1pt">&nbsp;</div>
+<div style="margin-top:10pt">${docNodesE(root)}</div>
+<p style="font-size:9pt;color:#6b8a92;margin-top:26pt;border-top:1pt solid #2FE8FF;padding-top:6pt">Juankar Opos · Madrid 2026 · Esquema generado a partir del texto proporcionado. Revísalo antes de usarlo.</p>`;
+}
+function esquemaWordHtml(root, tit){
+  return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><style>@page{size:21cm 29.7cm;margin:2cm}body{font-family:Arial,sans-serif;color:#0B2A32}</style></head><body>${esquemaInner(root, tit)}</body></html>`;
+}
+function esquemaHtmlFile(root, tit){
+  return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc3(tit || 'Esquema')}</title><style>body{font-family:Arial,sans-serif;color:#0B2A32;max-width:800px;margin:32px auto;padding:0 20px}@media print{body{margin:0;max-width:none}}</style></head><body>${esquemaInner(root, tit)}</body></html>`;
+}
+// ---- .docx nativo sin librerías externas ----
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++){ let c = n; for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); t[n] = c >>> 0; } return t; })();
+function crc32(bytes){ let c = 0xFFFFFFFF; for (let i = 0; i < bytes.length; i++) c = CRC_T[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function zipStore(files){ // files: [{name, data(Uint8Array)}]
+  const enc = new TextEncoder(); const chunks = []; const central = []; let offset = 0;
+  const u16 = v => [v & 0xFF, (v >>> 8) & 0xFF]; const u32 = v => [v & 0xFF, (v >>> 8) & 0xFF, (v >>> 16) & 0xFF, (v >>> 24) & 0xFF];
+  files.forEach(f => {
+    const name = enc.encode(f.name); const crc = crc32(f.data); const size = f.data.length;
+    const local = new Uint8Array([...u32(0x04034b50), ...u16(20), ...u16(0), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(size), ...u32(size), ...u16(name.length), ...u16(0)]);
+    chunks.push(local, name, f.data);
+    const cen = new Uint8Array([...u32(0x02014b50), ...u16(20), ...u16(20), ...u16(0), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(size), ...u32(size), ...u16(name.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(offset)]);
+    central.push(cen, name);
+    offset += local.length + name.length + size;
+  });
+  const cenSize = central.reduce((s, c) => s + c.length, 0);
+  const end = new Uint8Array([...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length), ...u32(cenSize), ...u32(offset), ...u16(0)]);
+  const all = [...chunks, ...central, end]; const total = all.reduce((s, c) => s + c.length, 0);
+  const out = new Uint8Array(total); let p = 0; all.forEach(c => { out.set(c, p); p += c.length; });
+  return out;
+}
+const dxE = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+function dxRun(text, o = {}){
+  let rpr = `<w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>`;
+  if (o.b) rpr += '<w:b/>'; if (o.color) rpr += `<w:color w:val="${o.color}"/>`;
+  if (o.sz) rpr += `<w:sz w:val="${o.sz}"/><w:szCs w:val="${o.sz}"/>`;
+  if (o.spacing) rpr += `<w:spacing w:val="${o.spacing}"/>`;
+  return `<w:r><w:rPr>${rpr}</w:rPr><w:t xml:space="preserve">${dxE(text)}</w:t></w:r>`;
+}
+function dxPara(runs, o = {}){
+  let ppr = '';
+  if (o.shd) ppr += `<w:shd w:val="clear" w:color="auto" w:fill="${o.shd}"/>`;
+  if (o.bottom) ppr += `<w:pBdr><w:bottom w:val="single" w:sz="8" w:space="2" w:color="${o.bottom}"/></w:pBdr>`;
+  if (o.left) ppr += `<w:pBdr><w:left w:val="single" w:sz="36" w:space="6" w:color="${o.left}"/></w:pBdr>`;
+  ppr = `<w:pPr>${ppr}<w:spacing w:before="${o.before || 0}" w:after="${o.after || 80}"/>${o.ind ? `<w:ind w:left="${o.ind}"/>` : ''}</w:pPr>`;
+  return `<w:p>${ppr}${runs}</w:p>`;
+}
+function docxNodes(n, out){
+  n.kids.forEach(k => {
+    if (k.lvl === 5){ out.push(dxPara(dxRun('▸  ', {b:true, color:'1FB3C9', sz:22}) + dxRun(k.t, {color:'0B2A32', sz:22}), {ind:360, after:60})); return; }
+    if (k.lvl === 1) out.push(dxPara(dxRun(k.t, {b:true, color:'FFFFFF', sz:28}), {shd:'0B2A32', left:'FF5A4E', before:280, after:120}));
+    else out.push(dxPara(dxRun(k.t, {b:true, color:'0B6B7A', sz: k.lvl === 2 ? 26 : 24}), {bottom:'2FE8FF', before: 180, after: 60}));
+    docxNodes(k, out);
+  });
+  return out;
+}
+function esquemaDocxBytes(root, tit){
+  const titulo = tit || 'Esquema';
+  const body = [];
+  body.push(dxPara(dxRun('JUANKAR OPOS', {b:true, color:'2FE8FF', sz:18, spacing:40}), {shd:'0B2A32', before:0, after:0}));
+  body.push(dxPara(dxRun(titulo, {b:true, color:'FFFFFF', sz:40}), {shd:'0B2A32', after:0}));
+  body.push(dxPara(dxRun('Esquema · Educación Física · Cuerpo de Maestros · Primaria', {color:'B8C0D9', sz:20}), {shd:'0B2A32', after:240}));
+  body.push(dxPara('', {shd:'FF5A4E', after:200}));
+  docxNodes(root, body);
+  body.push(dxPara(dxRun('Juankar Opos · Madrid 2026 · Esquema generado a partir del texto proporcionado. Revísalo antes de usarlo.', {color:'6B8A92', sz:16}), {before:360, bottom:'2FE8FF'}));
+  const docXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body.join('')}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+  const ct = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`;
+  const rels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`;
+  const enc = new TextEncoder();
+  return zipStore([
+    {name:'[Content_Types].xml', data: enc.encode(ct)},
+    {name:'_rels/.rels', data: enc.encode(rels)},
+    {name:'word/document.xml', data: enc.encode(docXml)}
+  ]);
+}
+function descargarEsquema(tipo){
+  const txt = document.getElementById('e-texto').value;
+  if (!txt.trim()){ alert('Pega primero un texto.'); return; }
+  const tit = document.getElementById('e-titulo').value.trim();
+  const root = parseEsquema(txt);
+  const base = (tit ? tit.replace(/[^\p{L}\p{N}\- ]+/gu,'').trim().replace(/\s+/g,'_') : 'Esquema');
+  if (tipo === 'docx'){
+    const blobD = new Blob([esquemaDocxBytes(root, tit)], {type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+    const aD = document.createElement('a'); aD.href = URL.createObjectURL(blobD); aD.download = base + '.docx'; aD.click();
+    return;
+  }
+  const esWord = tipo === 'word';
+  const contenido = esWord ? esquemaWordHtml(root, tit) : esquemaHtmlFile(root, tit);
+  const blob = new Blob(esWord ? ['\ufeff', contenido] : [contenido], {type: esWord ? 'application/msword' : 'text/html;charset=utf-8'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = base + (esWord ? '.doc' : '.html');
+  a.click();
+}
+document.getElementById('e-word').addEventListener('click', () => descargarEsquema('word'));
+document.getElementById('e-html').addEventListener('click', () => descargarEsquema('html'));
+document.getElementById('e-docx').addEventListener('click', () => descargarEsquema('docx'));
 
 route();
 const q=document.getElementById('q');
