@@ -85,6 +85,12 @@
   .gen-out ul{margin:6px 0 0 18px;padding:0}
   .gen-out .meta{color:#42606a;font-size:13px}
   .gen-note{color:#b9d2d8;font-size:13px;margin-top:10px}
+  .gen-out ul.esq{list-style:none;margin:6px 0 0;padding:0}
+  .gen-out ul.esq ul{list-style:disc;margin:4px 0 4px 22px;padding:0}
+  .gen-out ul.esq > li{margin:10px 0 2px}
+  .gen-out ul.esq li.lv1 > strong{font-size:17px;color:#0b2a32}
+  .gen-out ul.esq li.lv2 > strong{font-size:15px;color:#0b6b7a}
+  .gen-out ul.esq li.pt{margin:2px 0}
 </style>
 </head>
 <body>
@@ -103,6 +109,7 @@
 </header>
 
 <a class="gen-cta" href="#s10">✦ Generador de situaciones de aprendizaje →</a>
+<a class="gen-cta" href="#s11">✦ Generador de esquemas y resúmenes →</a>
 
 <div class="search"><input id="q" type="search" placeholder="Buscar en todo el portal…" aria-label="Buscar"></div>
 
@@ -128,6 +135,23 @@
   <div class="gen-out" id="g-out"><p class="meta">Pulsa «Generar situación» para ver el resultado.</p></div>
   <p class="gen-note">Las situaciones son una base para adaptar al centro y al grupo. Revisa siempre la legislación citada y los criterios antes de usarlos.</p>
 </section>
+<section class="block" id="s11">
+  <div class="sec-head"><span class="num">11</span><div>
+    <h2>Generador de esquemas y resúmenes</h2>
+    <p>Pega el texto de un tema o de una norma, con sus títulos y epígrafes. La web lo organiza en un esquema jerárquico listo para copiar.</p>
+    <a class="back-big" href="#inicio">← VOLVER AL MENÚ PRINCIPAL</a></div></div>
+  <div class="gen-form">
+    <label class="wide">Título del tema o de la norma (opcional)<input id="e-titulo" type="text" placeholder="Ej.: Tema 13 · Decreto 61/2022"></label>
+    <label class="wide">Texto a esquematizar<textarea id="e-texto" rows="10" placeholder="Pega aquí el texto. Usa números para los epígrafes (1, 1.1, 1.2…), guiones para los puntos y una línea corta para cada título."></textarea></label>
+  </div>
+  <div class="gen-btns">
+    <button class="gen-btn" id="e-make" type="button">Generar esquema</button>
+    <button class="gen-btn alt" id="e-copy" type="button">Copiar esquema</button>
+  </div>
+  <div class="gen-out" id="e-out"><p class="meta">Pega el texto y pulsa «Generar esquema».</p></div>
+  <p class="gen-note">El esquema se construye solo con el texto que pegas. Revísalo antes de usarlo.</p>
+</section>
+
 </main>
 <footer>Juankar Opos · Madrid · <a href="#inicio">Volver al menú principal</a></footer>
 
@@ -255,6 +279,48 @@ document.getElementById('g-word').addEventListener('click', () => {
   const blob = new Blob(['\ufeff', doc], {type: 'application/msword'});
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
   a.download = 'Situacion_de_aprendizaje.doc'; a.click();
+});
+
+const esc3 = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let lastEsq = "";
+function parseEsquema(txt){
+  const root = {t:'', lvl:0, kids:[]}; const stack = [root];
+  txt.split(/\n/).map(l => l.trim()).filter(Boolean).forEach(line => {
+    let lvl, text = line;
+    const m = line.match(/^(\d+(?:\.\d+)*)[.)]?\s+(.*)$/);
+    if (m){ lvl = Math.min(m[1].split('.').length, 4); text = m[1] + '  ' + m[2]; }
+    else if (/^(TEMA|Tema)\s+\d+/.test(line)) lvl = 1;
+    else if (/^[-•*·▸]\s*/.test(line)){ lvl = 5; text = line.replace(/^[-•*·▸]\s*/, ''); }
+    else if (line.length <= 80 && !/[.;]$/.test(line)) lvl = 2;
+    else lvl = 5;
+    const node = {t:text, lvl, kids:[]};
+    if (lvl === 5){ stack[stack.length-1].kids.push(node); return; }
+    while (stack.length > 1 && stack[stack.length-1].lvl >= lvl) stack.pop();
+    stack[stack.length-1].kids.push(node); stack.push(node);
+  });
+  return root;
+}
+function renderEsq(n){
+  return n.kids.map(k => k.lvl === 5 ? `<li class="pt">${esc3(k.t)}</li>` :
+    `<li class="lv${k.lvl}"><strong>${esc3(k.t)}</strong>${k.kids.length ? `<ul>${renderEsq(k)}</ul>` : ''}</li>`).join('');
+}
+function toEsqText(n, d){
+  return n.kids.map(k => '  '.repeat(d) + (k.lvl === 5 ? '• ' : '') + k.t + '\n' + (k.kids.length ? toEsqText(k, d+1) : '')).join('');
+}
+function generarEsquema(){
+  const txt = document.getElementById('e-texto').value;
+  const tit = document.getElementById('e-titulo').value.trim();
+  if (!txt.trim()){ document.getElementById('e-out').innerHTML = '<p class="meta">Pega primero un texto.</p>'; lastEsq = ''; return; }
+  const root = parseEsquema(txt);
+  const head = tit ? `<h3>${esc3(tit)}</h3>` : '';
+  document.getElementById('e-out').innerHTML = head + `<ul class="esq">${renderEsq(root)}</ul>`;
+  lastEsq = (tit ? tit + '\n\n' : '') + toEsqText(root, 0);
+}
+document.getElementById('e-make').addEventListener('click', generarEsquema);
+document.getElementById('e-copy').addEventListener('click', () => {
+  if (!lastEsq) generarEsquema();
+  if (!lastEsq) return;
+  navigator.clipboard.writeText(lastEsq).then(() => alert('Esquema copiado.'), () => alert('No se pudo copiar. Selecciona el texto manualmente.'));
 });
 
 route();
