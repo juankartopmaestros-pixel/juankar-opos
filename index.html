@@ -70,6 +70,21 @@
   li.nested{display:block;border-bottom:0;padding:6px 0}
   details.inner .inner-body .btn.open{margin-bottom:6px}
   @media (max-width:700px){ul.items li{grid-template-columns:1fr}.btn{justify-self:start}}
+  .gen-cta{display:block;max-width:900px;margin:18px auto 6px;padding:16px 22px;text-align:center;border-radius:14px;background:linear-gradient(90deg,#2fe8ff 0%,#1fb3c9 100%);color:#06181e;font-weight:800;font-size:17px;letter-spacing:.04em;text-decoration:none;box-shadow:0 8px 22px rgba(47,232,255,.35);text-transform:uppercase}
+  .gen-cta:hover{filter:brightness(1.08)}
+  .gen-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:10px 0 18px}
+  .gen-form label{display:flex;flex-direction:column;gap:6px;color:#e8f4f6;font-size:14px;font-weight:600}
+  .gen-form input,.gen-form select,.gen-form textarea{font:inherit;font-weight:400;color:#06181e;background:#f4fbfc;border:1px solid rgba(47,232,255,.6);border-radius:10px;padding:10px 12px}
+  .gen-form .wide{grid-column:1/-1}
+  .gen-btns{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 16px}
+  .gen-btn{border:0;border-radius:10px;padding:12px 18px;font-weight:700;font-size:14px;cursor:pointer;background:var(--cyan);color:#06181e}
+  .gen-btn.alt{background:transparent;color:var(--cyan);border:2px solid var(--cyan)}
+  .gen-out{background:#f4fbfc;color:#06181e;border-radius:14px;padding:22px 24px;line-height:1.55}
+  .gen-out h3{font-family:var(--serif);font-size:22px;margin:0 0 6px;color:#0b2a32}
+  .gen-out h4{margin:18px 0 6px;font-size:15px;color:#0b6b7a;text-transform:uppercase;letter-spacing:.05em}
+  .gen-out ul{margin:6px 0 0 18px;padding:0}
+  .gen-out .meta{color:#42606a;font-size:13px}
+  .gen-note{color:#b9d2d8;font-size:13px;margin-top:10px}
 </style>
 </head>
 <body>
@@ -87,9 +102,33 @@
   <a class="hs" href="#s09" aria-label="09 IA en el aula" style="left:65.66%;top:77.72%;width:29.8%;height:20.08%"></a>
 </header>
 
+<a class="gen-cta" href="#s10">✦ Generador de situaciones de aprendizaje →</a>
+
 <div class="search"><input id="q" type="search" placeholder="Buscar en todo el portal…" aria-label="Buscar"></div>
 
-<main><div class="wrap" id="secs"></div></main>
+<main><div class="wrap" id="secs"></div>
+<section class="block" id="s10">
+  <div class="sec-head"><span class="num">10</span><div>
+    <h2>Generador de situaciones de aprendizaje</h2>
+    <p>Elige curso, bloque y contexto. La web monta una situación de aprendizaje con su estructura completa, lista para revisar y descargar.</p>
+    <a class="back-big" href="#inicio">← VOLVER AL MENÚ PRINCIPAL</a></div></div>
+  <div class="gen-form">
+    <label>Curso<select id="g-curso"><option>1.º</option><option>2.º</option><option>3.º</option><option>4.º</option><option>5.º</option><option>6.º</option></select></label>
+    <label>Bloque de contenido<select id="g-bloque"><option value="B">B · Organización y gestión de la actividad física</option><option value="C">C · Resolución de problemas en situaciones motrices</option><option value="E">E · Manifestaciones de la cultura motriz</option></select></label>
+    <label>Número de sesiones<input id="g-sesiones" type="number" min="3" max="8" value="6"></label>
+    <label>Producto final<select id="g-producto"><option>Reto cooperativo</option><option>Exposición o muestra</option><option>Evento o festival de centro</option><option>Producción colectiva (coreografía o juego creado)</option></select></label>
+    <label class="wide">Contexto del centro y del grupo<textarea id="g-contexto" rows="3" placeholder="Ej.: CEIP de línea 2 en zona sur; grupo de 25 alumnos; un alumno con apoyo del TSIS."></textarea></label>
+    <label class="wide">Título (opcional)<input id="g-titulo" type="text" placeholder="Ej.: Juegos que nos unen"></label>
+  </div>
+  <div class="gen-btns">
+    <button class="gen-btn" id="g-make" type="button">Generar situación</button>
+    <button class="gen-btn alt" id="g-copy" type="button">Copiar texto</button>
+    <button class="gen-btn alt" id="g-word" type="button">Descargar Word</button>
+  </div>
+  <div class="gen-out" id="g-out"><p class="meta">Pulsa «Generar situación» para ver el resultado.</p></div>
+  <p class="gen-note">Las situaciones son una base para adaptar al centro y al grupo. Revisa siempre la legislación citada y los criterios antes de usarlos.</p>
+</section>
+</main>
 <footer>Juankar Opos · Madrid · <a href="#inicio">Volver al menú principal</a></footer>
 
 <script>
@@ -169,6 +208,55 @@ function route(){
   window.scrollTo(0,0);
 }
 window.addEventListener('hashchange', route);
+const BLOQUES = {
+  "B": {nombre:"Organización y gestión de la actividad física", saberes:"organización de la actividad, cuidado del material y normas de seguridad y convivencia", tareas:["Recoger el material por equipos siguiendo una norma acordada.","Montar y recoger un circuito con roles rotativos (material, tiempo y normas).","Organizar un torneo cooperativo en el que el grupo propone y acuerda las normas."]},
+  "C": {nombre:"Resolución de problemas en situaciones motrices", saberes:"habilidades motrices básicas (lanzar, recepcionar, golpear, botar) y toma de decisiones en el juego", tareas:["Lanzar a una diana desde una distancia fija y comprobar el resultado.","Reto de precisión con distancias variables y elección de la estrategia más eficaz.","Juego de oposición con una regla que cambia en cada ronda y el grupo debe adaptarse."]},
+  "E": {nombre:"Manifestaciones de la cultura motriz", saberes:"expresión corporal, danzas, juegos tradicionales y manifestaciones artísticas del movimiento", tareas:["Imitar y reproducir patrones de movimiento al ritmo de una pieza.","Crear una secuencia de movimiento sobre un ritmo que elige el grupo.","Adaptar un juego popular para que participe toda la clase."]}
+};
+const CICLO = {"1.º":"1.er ciclo","2.º":"1.er ciclo","3.º":"2.º ciclo","4.º":"2.º ciclo","5.º":"3.er ciclo","6.º":"3.er ciclo"};
+const esc2 = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let lastHtml = "", lastText = "";
+function generar(){
+  const curso = document.getElementById('g-curso').value;
+  const bl = BLOQUES[document.getElementById('g-bloque').value];
+  const n = Math.min(8, Math.max(3, parseInt(document.getElementById('g-sesiones').value,10) || 6));
+  const prod = document.getElementById('g-producto').value;
+  const ctx = document.getElementById('g-contexto').value.trim() || "Centro público de Educación Primaria, con grupo de referencia y recursos básicos de EF.";
+  const tit = document.getElementById('g-titulo').value.trim() || (prod + ": " + bl.nombre);
+  const ciclo = CICLO[curso];
+  const secuencia = [];
+  for (let i = 1; i <= n; i++){
+    if (i === 1) secuencia.push("Sesión 1: presentación de la situación y evaluación inicial mediante juego global.");
+    else if (i === n) secuencia.push(`Sesión ${i}: ${prod.toLowerCase()} final y evaluación final.`);
+    else { const k = Math.round((i-2) * (bl.tareas.length-1) / Math.max(1, n-3)); secuencia.push(`Sesión ${i} (nivel ${k+1} de ${bl.tareas.length}): ${bl.tareas[k]}`); }
+  }
+  const html = `
+    <h3>${esc2(tit)}</h3>
+    <p class="meta">${esc2(curso)} de Primaria · ${esc2(ciclo)} · Bloque ${esc2(document.getElementById('g-bloque').value)}: ${esc2(bl.nombre)} · ${n} sesiones</p>
+    <h4>Contexto</h4><p>${esc2(ctx)}</p>
+    <h4>Reto inicial</h4><p>Planteamos al grupo un reto que requiera ${esc2(bl.saberes)} y que termine en un producto común: ${esc2(prod.toLowerCase())}.</p>
+    <h4>Secuencia de sesiones</h4><ul>${secuencia.map(s => `<li>${esc2(s)}</li>`).join("")}</ul>
+    <h4>Producto final</h4><p>${esc2(prod)}, realizado por equipos y presentado al resto de la clase.</p>
+    <h4>Evaluación</h4><ul><li>Observación sistemática con lista de cotejo en la sesión 1 (inicial) y en la sesión ${n} (final).</li><li>Rúbrica del producto final con criterios vinculados al bloque ${esc2(document.getElementById('g-bloque').value)}.</li><li>Autoevaluación y coevaluación del trabajo en equipo.</li></ul>
+    <h4>Atención a la diversidad (DUA)</h4><ul><li>Implicación: elección de la estrategia o del ritmo por parte del alumnado.</li><li>Representación: explicación visual con demostración y apoyo verbal.</li><li>Acción y expresión: el grupo elige la forma de mostrar el producto final.</li></ul>
+    <h4>Recursos</h4><p>Materiales de EF disponibles en el centro, espacio de referencia (pabellón o patio) y, si procede, el apoyo del TSIS o del PT/AL.</p>`;
+  lastHtml = html;
+  lastText = [tit, `${curso} de Primaria · ${ciclo} · Bloque ${document.getElementById('g-bloque').value}: ${bl.nombre} · ${n} sesiones`, "", "Contexto: " + ctx, "", "Secuencia de sesiones:", ...secuencia.map(s => "- " + s), "", "Producto final: " + prod, "", "Evaluación: observación (inicial y final), rúbrica del producto final y autoevaluación/coevaluación.", "", "DUA: implicación, representación y acción/expresión."].join("\n");
+  document.getElementById('g-out').innerHTML = html;
+}
+document.getElementById('g-make').addEventListener('click', generar);
+document.getElementById('g-copy').addEventListener('click', () => {
+  if (!lastText) generar();
+  navigator.clipboard.writeText(lastText).then(() => alert('Texto copiado.'), () => alert('No se pudo copiar automáticamente. Selecciona el texto manualmente.'));
+});
+document.getElementById('g-word').addEventListener('click', () => {
+  if (!lastHtml) generar();
+  const doc = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><style>body{font-family:Arial,sans-serif;color:#06181e;line-height:1.5}h3{color:#0b2a32;font-size:20pt}h4{color:#0b6b7a;font-size:12pt;text-transform:uppercase;margin-top:14pt}.meta{color:#42606a;font-size:10pt}</style></head><body>${lastHtml}</body></html>`;
+  const blob = new Blob(['\ufeff', doc], {type: 'application/msword'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = 'Situacion_de_aprendizaje.doc'; a.click();
+});
+
 route();
 const q=document.getElementById('q');
 q.addEventListener('input',()=>{
